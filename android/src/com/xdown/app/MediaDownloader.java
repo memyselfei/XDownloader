@@ -39,6 +39,8 @@ import java.util.regex.Pattern;
 public class MediaDownloader {
     private static final String UA =
             "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
+    /** 匹配 BANDWIDTH=xxx，不能误匹配 AVERAGE-BANDWIDTH。 */
+    private static final Pattern BW = Pattern.compile("(?<![A-Z-])BANDWIDTH=(\\d+)");
 
     public interface Progress {
         void onProgress(double frac, long bytes);
