@@ -299,5 +299,38 @@ low_s1.m4s
             self.assertEqual(core.tweet_folder_name(tm), "NASA_123")
 
 
+class TestFfmpegMerge(unittest.TestCase):
+    """回归测试：_run_ffmpeg 合并「纯视频 mp4 + 纯音频 mp4」不能带 HLS 专属参数。"""
+
+    def test_merge_video_and_audio_mp4(self):
+        import subprocess
+
+        ff = core.find_ffmpeg()
+        if not ff:
+            self.skipTest("ffmpeg not available")
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            v = d / "v.mp4"
+            a = d / "a.mp4"
+            subprocess.run(
+                [ff, "-y", "-loglevel", "error", "-f", "lavfi",
+                 "-i", "testsrc=duration=1:size=160x120:rate=10",
+                 "-c:v", "mpeg4", "-pix_fmt", "yuv420p", str(v)],
+                capture_output=True, timeout=120)
+            subprocess.run(
+                [ff, "-y", "-loglevel", "error", "-f", "lavfi",
+                 "-i", "sine=frequency=440:duration=1", "-c:a", "aac", str(a)],
+                capture_output=True, timeout=120)
+            if not (v.exists() and a.exists()):
+                self.skipTest("ffmpeg lavfi unavailable")
+            out = d / "out.mp4"
+            self.assertTrue(core._run_ffmpeg(ff, [v, a], out))
+            self.assertGreater(out.stat().st_size, 0)
+            info = subprocess.run([ff, "-hide_banner", "-i", str(out)],
+                                  capture_output=True, text=True, errors="replace").stderr
+            self.assertIn("Video:", info)
+            self.assertIn("Audio:", info)
+
+
 if __name__ == "__main__":
     unittest.main()

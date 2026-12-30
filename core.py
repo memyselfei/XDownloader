@@ -667,12 +667,13 @@ def find_ffmpeg() -> Optional[str]:
 
 
 def _run_ffmpeg(ffmpeg: str, inputs: List[Path], out_tmp: Path) -> bool:
-    cmd = [
-        ffmpeg, "-y", "-loglevel", "error",
-        "-allowed_extensions", "ALL",
-        "-protocol_whitelist", "file,crypto,data,http,https,tcp,tls",
-    ]
+    cmd = [ffmpeg, "-y", "-loglevel", "error"]
     for p in inputs:
+        if str(p).lower().endswith(".m3u8"):
+            # 只有 HLS 本地播放列表才需要放行扩展名/协议；mp4 输入带这些参数会报
+            # "Option allowed_extensions not found" 直接失败。
+            cmd += ["-allowed_extensions", "ALL",
+                    "-protocol_whitelist", "file,crypto,data,http,https,tcp,tls"]
         cmd += ["-i", str(p)]
     if len(inputs) >= 2:
         cmd += ["-map", "0:v:0", "-map", "1:a:0"]
